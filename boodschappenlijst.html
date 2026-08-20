@@ -451,7 +451,11 @@ function saveState(){
 
 function setQty(id, delta){
   const cur = state.qty[id] || 0;
-  const next = Math.max(0, Math.min(20, cur + delta));
+  setQtyAbsolute(id, cur + delta);
+}
+
+function setQtyAbsolute(id, value){
+  const next = Math.max(0, Math.min(20, value));
   if(next === 0){ delete state.qty[id]; } else { state.qty[id] = next; }
   saveState();
   render();
@@ -475,23 +479,42 @@ function addMasterItem(name, category, temp){
   return id;
 }
 
-// Splits a comma-separated string into trimmed, non-empty item names.
-function splitItemNames(raw){
-  return raw.split(",").map(s => s.trim()).filter(Boolean);
+function capitalize(s){
+  if(!s) return s;
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-// Quick-add for categories like Avondeten: supports "ui, knoflook, tomaten" as
-// three separate items. Creates (or reuses) each item and bumps its quantity by one.
-function quickAddAndBump(raw, category){
-  splitItemNames(raw).forEach(name => {
-    const id = addMasterItem(name, category, NON_MEMORY_CATEGORIES.includes(category));
-    if(id) setQty(id, 1);
+// Splits a comma-separated string into entries, each parsed into a capitalized
+// name plus an optional quantity typed after it (e.g. "ui 2" -> Ui, qty 2).
+function splitItemNames(raw){
+  return raw.split(",").map(s => s.trim()).filter(Boolean).map(part => {
+    const m = part.match(/^(.+?)\s+(\d{1,2})$/);
+    if(m){
+      return { name: capitalize(m[1].trim()), qty: Math.max(1, Math.min(20, parseInt(m[2], 10))) };
+    }
+    return { name: capitalize(part), qty: null };
   });
 }
 
-// General add: same comma-splitting, but without auto-selecting a quantity.
+// Quick-add for categories like Avondeten: supports "ui, knoflook 2, tomaten 3" as
+// three separate items. Creates (or reuses) each item and sets its quantity
+// (typed number, or +1 if none was given).
+function quickAddAndBump(raw, category){
+  splitItemNames(raw).forEach(({name, qty}) => {
+    const id = addMasterItem(name, category, NON_MEMORY_CATEGORIES.includes(category));
+    if(!id) return;
+    if(qty !== null) setQtyAbsolute(id, qty);
+    else setQty(id, 1);
+  });
+}
+
+// General add: same comma-splitting; a typed number sets that quantity directly,
+// otherwise the item is just added to the base list without selecting it.
 function addMasterItemsFromInput(raw, category, temp){
-  splitItemNames(raw).forEach(name => addMasterItem(name, category, temp));
+  splitItemNames(raw).forEach(({name, qty}) => {
+    const id = addMasterItem(name, category, temp);
+    if(id && qty !== null) setQtyAbsolute(id, qty);
+  });
 }
 
 function removeMasterItem(id){

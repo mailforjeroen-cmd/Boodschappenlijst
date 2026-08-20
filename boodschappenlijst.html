@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boodschappenlijst</title>
+<style>
+  :root{
+    --green:#2f9e44;
+    --green-dark:#237a35;
+    --green-light:#ebf8ee;
+    --bg:#f6f7f5;
+    --card:#ffffff;
+    --text:#1f2421;
+    --text-dim:#6b756f;
+    --border:#e4e7e2;
+    --danger:#c0392b;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    max-width:520px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    padding:0 0 100px 0;
+  }
+  header{
+    padding:28px 20px 16px 20px;
+    position:sticky;
+    top:0;
+    background:var(--bg);
+    z-index:5;
+  }
+  h1{
+    margin:0;
+    font-size:22px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+  }
+  .subtitle{
+    margin:4px 0 0 0;
+    font-size:14px;
+    color:var(--text-dim);
+  }
+  .search{
+    margin:16px 20px 4px 20px;
+  }
+  .search input{
+    width:100%;
+    padding:11px 14px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:var(--card);
+    font-size:15px;
+    color:var(--text);
+  }
+  .search input:focus{outline:2px solid var(--green);outline-offset:-1px;}
+  main{
+    flex:1;
+    padding:8px 20px 0 20px;
+  }
+  .cat-group{
+    margin-top:20px;
+  }
+  .cat-group:first-child{
+    margin-top:4px;
+  }
+  .cat-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 4px 8px 4px;
+  }
+  .cat-header h2{
+    margin:0;
+    font-size:13px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    color:var(--text-dim);
+  }
+  .cat-header .count{
+    font-size:12px;
+    font-weight:700;
+    color:var(--green-dark);
+    background:var(--green-light);
+    padding:2px 8px;
+    border-radius:20px;
+  }
+  .cat-hint{
+    font-size:12.5px;
+    color:var(--text-dim);
+    margin:0 4px 10px 4px;
+  }
+  .quick-add{
+    display:flex;
+    gap:8px;
+    padding:0 4px;
+  }
+  .quick-add input{
+    flex:1;
+    min-width:0;
+    padding:10px 12px;
+    border-radius:12px;
+    border:1px dashed var(--border);
+    background:var(--card);
+    font-size:14.5px;
+  }
+  .quick-add button{
+    padding:0 16px;
+    border-radius:12px;
+    border:none;
+    background:var(--green);
+    color:#fff;
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+  }
+  .list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .row{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:10px 10px 10px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    transition:background .15s ease, opacity .15s ease;
+  }
+  .row.active{
+    border-color:var(--green);
+    background:var(--green-light);
+  }
+  .row-name{
+    font-size:15.5px;
+    font-weight:500;
+    flex:1;
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .stepper{
+    display:flex;
+    align-items:center;
+    gap:2px;
+    background:var(--bg);
+    border-radius:10px;
+    padding:2px;
+  }
+  .stepper button{
+    width:32px;
+    height:32px;
+    border-radius:8px;
+    border:none;
+    background:transparent;
+    font-size:18px;
+    font-weight:600;
+    color:var(--text);
+    cursor:pointer;
+  }
+  .stepper button:active{background:var(--border);}
+  .stepper .qty{
+    width:26px;
+    text-align:center;
+    font-size:15px;
+    font-weight:700;
+    color:var(--green-dark);
+  }
+  .del-btn{
+    width:30px;
+    height:30px;
+    border-radius:50%;
+    border:none;
+    background:transparent;
+    color:var(--text-dim);
+    font-size:16px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .del-btn:active{background:var(--border);}
+  .add-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:20px;
+  }
+  .add-row input[type=text]{
+    flex:1 1 160px;
+    padding:11px 14px;
+    border-radius:12px;
+    border:1px dashed var(--border);
+    background:var(--card);
+    font-size:15px;
+    min-width:0;
+  }
+  .add-row select{
+    padding:11px 10px;
+    border-radius:12px;
+    border:1px dashed var(--border);
+    background:var(--card);
+    font-size:14px;
+    color:var(--text);
+  }
+  .add-row button{
+    padding:0 18px;
+    border-radius:12px;
+    border:none;
+    background:var(--text);
+    color:#fff;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  footer{
+    position:fixed;
+    bottom:0;
+    left:0;
+    right:0;
+    background:linear-gradient(to top, var(--bg) 60%, transparent);
+    padding:18px 20px 22px 20px;
+  }
+  footer .inner{
+    max-width:520px;
+    margin:0 auto;
+  }
+  .primary-btn{
+    width:100%;
+    padding:15px;
+    border-radius:14px;
+    border:none;
+    background:var(--green);
+    color:#fff;
+    font-size:16px;
+    font-weight:700;
+    cursor:pointer;
+    box-shadow:0 4px 14px rgba(47,158,68,0.35);
+  }
+  .primary-btn:disabled{
+    background:var(--border);
+    color:var(--text-dim);
+    box-shadow:none;
+    cursor:not-allowed;
+  }
+  .secondary-link{
+    display:block;
+    text-align:center;
+    margin-top:10px;
+    font-size:13.5px;
+    color:var(--text-dim);
+    background:none;
+    border:none;
+    width:100%;
+    cursor:pointer;
+    padding:6px;
+  }
+  .progress-wrap{
+    padding:0 20px;
+    margin-top:4px;
+  }
+  .progress-label{
+    font-size:13.5px;
+    color:var(--text-dim);
+    margin-bottom:6px;
+    display:flex;
+    justify-content:space-between;
+  }
+  .progress-bar{
+    height:8px;
+    border-radius:6px;
+    background:var(--border);
+    overflow:hidden;
+  }
+  .progress-bar > div{
+    height:100%;
+    background:var(--green);
+    border-radius:6px;
+    transition:width .25s ease;
+  }
+  .shop-row{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:14px 16px;
+    cursor:pointer;
+  }
+  .checkbox{
+    width:26px;
+    height:26px;
+    border-radius:8px;
+    border:2px solid var(--green);
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#fff;
+  }
+  .checkbox svg{opacity:0;width:16px;height:16px;}
+  .row.checked{opacity:0.5;}
+  .row.checked .checkbox{background:var(--green);}
+  .row.checked .checkbox svg{opacity:1;}
+  .row.checked .shop-name{text-decoration:line-through;}
+  .shop-name{font-size:16px;font-weight:500;flex:1;}
+  .shop-qty{
+    font-size:13.5px;
+    font-weight:700;
+    color:var(--green-dark);
+    background:var(--green-light);
+    padding:4px 10px;
+    border-radius:20px;
+    flex-shrink:0;
+  }
+  .celebrate{
+    text-align:center;
+    padding:60px 20px;
+  }
+  .celebrate .emoji{font-size:44px;}
+  .celebrate p{color:var(--text-dim);font-size:14.5px;}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+// Show a readable message instead of a blank screen if something unexpected breaks,
+// so a problem can be reported instead of just seeing an empty page.
+window.addEventListener("error", function(e){
+  const app = document.getElementById("app");
+  if(app){
+    const msg = (e && e.message) ? e.message : "Onbekende fout";
+    app.innerHTML = '<div style="padding:28px 20px;font-family:-apple-system,sans-serif;">'
+      + '<h2 style="margin:0 0 8px 0;color:#c0392b;">Er ging iets mis</h2>'
+      + '<p style="font-size:13.5px;color:#444;line-height:1.5;">' + msg.replace(/</g,"&lt;") + '</p>'
+      + '<p style="font-size:12.5px;color:#888;">Maak een schermafbeelding van dit bericht en stuur die door.</p>'
+      + '</div>';
+  }
+});
+
+// Some browsers (e.g. Safari opening a local file:// page) don't expose crypto.randomUUID,
+// so fall back to a manual id generator to make sure item creation never throws.
+function uid(){
+  if(window.crypto && typeof window.crypto.randomUUID === "function"){
+    try{ return window.crypto.randomUUID(); }catch(e){ /* fall through */ }
+  }
+  return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+const STORAGE_KEY = "boodschappen-app-v3";
+
+const CATEGORIES = ["Ontbijt","Lunch","Avondeten","Drinken","Tussendoortjes","Overig"];
+const NON_MEMORY_CATEGORIES = ["Avondeten"]; // items here are quick-add only, purged after each trip
+
+const DEFAULT_MASTER = [
+  { name: "Kwark", category: "Ontbijt" },
+  { name: "Granola", category: "Ontbijt" },
+  { name: "Havermout", category: "Ontbijt" },
+  { name: "Diepvriesfruit", category: "Ontbijt" },
+  { name: "Kiwi's", category: "Ontbijt" },
+  { name: "Amandelmelk", category: "Ontbijt" },
+  { name: "Eieren", category: "Lunch" },
+  { name: "Brood", category: "Lunch" },
+  { name: "Kipstukjes", category: "Lunch" },
+  { name: "Falafel", category: "Lunch" },
+  { name: "Wokgroenten", category: "Lunch" },
+  { name: "Kaas", category: "Lunch" },
+  { name: "Hummus", category: "Lunch" },
+  { name: "Roomkaas", category: "Lunch" },
+  { name: "Afbakbroodjes", category: "Lunch" },
+  { name: "Dierenkoekjes", category: "Tussendoortjes" },
+  { name: "Yoghurt", category: "Tussendoortjes" },
+  { name: "Rijstwafels", category: "Tussendoortjes" },
+  { name: "Koekjes fietsen", category: "Tussendoortjes" },
+  { name: "Koekjes kip", category: "Tussendoortjes" },
+  { name: "Proteïnerepen", category: "Tussendoortjes" },
+  { name: "Siroop", category: "Drinken" },
+  { name: "Prikkelwater", category: "Drinken" },
+  { name: "Bier", category: "Drinken" },
+  { name: "Radler", category: "Drinken" },
+  { name: "Wijn", category: "Drinken" },
+  { name: "Thee", category: "Drinken" },
+  { name: "Pedaalemmerzakjes", category: "Overig" },
+  { name: "Vuilniszakken", category: "Overig" },
+  { name: "Kattenvoer", category: "Overig" },
+  { name: "Wasverzachter", category: "Overig" },
+].map(i => ({ id: uid(), name: i.name, category: i.category, temp: false }));
+
+const DRINKEN_DEFAULTS = ["Siroop","Prikkelwater","Bier","Radler","Wijn","Thee"];
+const OVERIG_DEFAULTS = ["Pedaalemmerzakjes","Vuilniszakken","Kattenvoer","Wasverzachter"];
+
+function normalizeCategory(cat){
+  return CATEGORIES.includes(cat) ? cat : "Overig";
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.master)){
+        parsed.master = parsed.master.map(i => ({
+          id: i.id,
+          name: i.name,
+          category: normalizeCategory(i.category),
+          temp: !!i.temp
+        }));
+        parsed.qty = parsed.qty || {};
+        parsed.checked = parsed.checked || {};
+        parsed.mode = parsed.mode || "compose";
+        return parsed;
+      }
+    }
+  }catch(e){ /* ignore, fall back to default */ }
+  return { master: DEFAULT_MASTER, qty: {}, checked: {}, mode: "compose" };
+}
+
+let state = loadState();
+
+// One-time migration: make sure the Drinken defaults exist even for people who
+// already had a saved list before this category had default items.
+let migrated = false;
+if(!state.master.some(i => i.category === "Drinken")){
+  DRINKEN_DEFAULTS.forEach(name => {
+    state.master.push({ id: uid(), name, category: "Drinken", temp: false });
+  });
+  migrated = true;
+}
+if(!state.master.some(i => i.category === "Overig")){
+  OVERIG_DEFAULTS.forEach(name => {
+    state.master.push({ id: uid(), name, category: "Overig", temp: false });
+  });
+  migrated = true;
+}
+if(migrated) saveState();
+
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch(e){ /* storage unavailable, continue in-memory */ }
+}
+
+function setQty(id, delta){
+  const cur = state.qty[id] || 0;
+  const next = Math.max(0, Math.min(20, cur + delta));
+  if(next === 0){ delete state.qty[id]; } else { state.qty[id] = next; }
+  saveState();
+  render();
+}
+
+// Returns the id of the (new or existing) master item, or null if the name was empty.
+function addMasterItem(name, category, temp){
+  const trimmed = name.trim();
+  if(!trimmed) return null;
+  const existing = state.master.find(i => i.name.toLowerCase() === trimmed.toLowerCase());
+  let id;
+  if(existing){
+    id = existing.id;
+  } else {
+    const item = { id: uid(), name: trimmed, category: normalizeCategory(category), temp: !!temp };
+    state.master.push(item);
+    id = item.id;
+  }
+  saveState();
+  render();
+  return id;
+}
+
+// Splits a comma-separated string into trimmed, non-empty item names.
+function splitItemNames(raw){
+  return raw.split(",").map(s => s.trim()).filter(Boolean);
+}
+
+// Quick-add for categories like Avondeten: supports "ui, knoflook, tomaten" as
+// three separate items. Creates (or reuses) each item and bumps its quantity by one.
+function quickAddAndBump(raw, category){
+  splitItemNames(raw).forEach(name => {
+    const id = addMasterItem(name, category, NON_MEMORY_CATEGORIES.includes(category));
+    if(id) setQty(id, 1);
+  });
+}
+
+// General add: same comma-splitting, but without auto-selecting a quantity.
+function addMasterItemsFromInput(raw, category, temp){
+  splitItemNames(raw).forEach(name => addMasterItem(name, category, temp));
+}
+
+function removeMasterItem(id){
+  state.master = state.master.filter(i => i.id !== id);
+  delete state.qty[id];
+  delete state.checked[id];
+  saveState();
+  render();
+}
+
+function startShopping(){
+  state.mode = "shopping";
+  saveState();
+  render();
+}
+
+function pauseShopping(){
+  state.mode = "compose";
+  saveState();
+  render();
+}
+
+function toggleChecked(id){
+  state.checked[id] = !state.checked[id];
+  saveState();
+  const selectedIds = Object.keys(state.qty);
+  const allChecked = selectedIds.length > 0 && selectedIds.every(i => state.checked[i]);
+  if(allChecked){
+    render(true);
+    setTimeout(finishShopping, 1400);
+  } else {
+    render();
+  }
+}
+
+function finishShopping(){
+  // Items in "non-memory" categories (e.g. Avondeten) are not kept in the base list.
+  state.master = state.master.filter(i => !i.temp);
+  state.qty = {};
+  state.checked = {};
+  state.mode = "compose";
+  saveState();
+  render();
+}
+
+function esc(s){
+  return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function groupByCategory(items, categories){
+  const cats = categories || CATEGORIES;
+  const groups = {};
+  cats.forEach(c => groups[c] = []);
+  items.forEach(i => { if(groups[i.category] !== undefined) groups[i.category].push(i); });
+  return cats.map(c => ({ category: c, items: groups[c] })).filter(g => g.items.length > 0);
+}
+
+function rowHtml(item){
+  const q = state.qty[item.id] || 0;
+  return `
+    <div class="row ${q > 0 ? 'active' : ''}">
+      <div class="row-name">${esc(item.name)}</div>
+      <div class="stepper">
+        <button data-act="dec" data-id="${item.id}">−</button>
+        <div class="qty">${q}</div>
+        <button data-act="inc" data-id="${item.id}">+</button>
+      </div>
+      <button class="del-btn" data-act="del" data-id="${item.id}" title="Verwijder">✕</button>
+    </div>`;
+}
+
+let searchTerm = "";
+
+function render(celebrating){
+  const app = document.getElementById("app");
+  if(celebrating){
+    app.innerHTML = `
+      <header><h1>Boodschappenlijst</h1></header>
+      <main>
+        <div class="celebrate">
+          <div class="emoji">🎉</div>
+          <h2>Alles binnen!</h2>
+          <p>Je lijst gaat terug naar de basis...</p>
+        </div>
+      </main>`;
+    return;
+  }
+
+  if(state.mode === "compose"){
+    const sorted = [...state.master].sort((a,b) => a.name.localeCompare(b.name, "nl"));
+    const matches = i => !searchTerm || i.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const selectedCount = Object.keys(state.qty).length;
+
+    const normalCats = CATEGORIES.filter(c => !NON_MEMORY_CATEGORIES.includes(c));
+    const normalGroups = groupByCategory(sorted.filter(matches), normalCats);
+
+    let sectionsHtml = "";
+    CATEGORIES.forEach(cat => {
+      if(NON_MEMORY_CATEGORIES.includes(cat)){
+        const items = sorted.filter(i => i.category === cat && matches(i));
+        sectionsHtml += `
+          <div class="cat-group">
+            <div class="cat-header">
+              <h2>${esc(cat)}</h2>
+              ${items.length ? `<span class="count">${items.length}</span>` : ""}
+            </div>
+            <p class="cat-hint">Wisselt steeds — voeg hier toe wat je deze keer nodig hebt. Dit wordt niet voor de volgende keer onthouden.</p>
+            <div class="quick-add">
+              <input type="text" id="quickInput-${esc(cat)}" placeholder="Bijv. zalmfilet...">
+              <button data-quickcat="${esc(cat)}" class="quick-add-btn">Toevoegen</button>
+            </div>
+            ${items.length ? `<div class="list" style="margin-top:10px;">${items.map(rowHtml).join("")}</div>` : ""}
+          </div>
+        `;
+      } else {
+        const group = normalGroups.find(g => g.category === cat);
+        if(group){
+          sectionsHtml += `
+            <div class="cat-group">
+              <div class="cat-header">
+                <h2>${esc(cat)}</h2>
+                <span class="count">${group.items.length}</span>
+              </div>
+              <div class="list">${group.items.map(rowHtml).join("")}</div>
+            </div>
+          `;
+        }
+      }
+    });
+
+    app.innerHTML = `
+      <header>
+        <h1>Boodschappenlijst</h1>
+        <p class="subtitle">Kies wat je nodig hebt en hoeveel</p>
+      </header>
+      <div class="search">
+        <input type="text" placeholder="Zoeken..." value="${esc(searchTerm)}" id="searchInput">
+      </div>
+      <main>
+        <div id="itemList">
+          ${sectionsHtml}
+        </div>
+        <div class="add-row">
+          <input type="text" id="newItemInput" placeholder="Nieuw artikel toevoegen...">
+          <select id="newItemCategory">
+            ${CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+          </select>
+          <button id="newItemBtn">Toevoegen</button>
+        </div>
+      </main>
+      <footer>
+        <div class="inner">
+          <button class="primary-btn" id="goShoppingBtn" ${selectedCount === 0 ? "disabled" : ""}>
+            ${selectedCount === 0 ? "Selecteer artikelen" : `Naar boodschappenlijst (${selectedCount})`}
+          </button>
+        </div>
+      </footer>
+    `;
+
+    document.getElementById("searchInput").addEventListener("input", e => {
+      searchTerm = e.target.value;
+      render();
+      document.getElementById("searchInput").focus();
+      const val = document.getElementById("searchInput").value;
+      document.getElementById("searchInput").setSelectionRange(val.length, val.length);
+    });
+    document.getElementById("itemList").addEventListener("click", e => {
+      const quickBtn = e.target.closest(".quick-add-btn");
+      if(quickBtn){
+        const cat = quickBtn.dataset.quickcat;
+        const input = document.getElementById(`quickInput-${cat}`);
+        quickAddAndBump(input.value, cat);
+        input.value = "";
+        input.focus();
+        return;
+      }
+      const btn = e.target.closest("button");
+      if(!btn) return;
+      const id = btn.dataset.id;
+      if(btn.dataset.act === "inc") setQty(id, 1);
+      else if(btn.dataset.act === "dec") setQty(id, -1);
+      else if(btn.dataset.act === "del") removeMasterItem(id);
+    });
+    document.getElementById("itemList").addEventListener("keydown", e => {
+      if(e.key === "Enter" && e.target.id && e.target.id.startsWith("quickInput-")){
+        const cat = e.target.id.replace("quickInput-", "");
+        quickAddAndBump(e.target.value, cat);
+        e.target.value = "";
+      }
+    });
+    document.getElementById("newItemBtn").addEventListener("click", () => {
+      const input = document.getElementById("newItemInput");
+      const cat = document.getElementById("newItemCategory").value;
+      addMasterItemsFromInput(input.value, cat, NON_MEMORY_CATEGORIES.includes(cat));
+      input.value = "";
+      input.focus();
+    });
+    document.getElementById("newItemInput").addEventListener("keydown", e => {
+      if(e.key === "Enter"){
+        const cat = document.getElementById("newItemCategory").value;
+        addMasterItemsFromInput(e.target.value, cat, NON_MEMORY_CATEGORIES.includes(cat));
+        e.target.value = "";
+      }
+    });
+    if(selectedCount > 0){
+      document.getElementById("goShoppingBtn").addEventListener("click", startShopping);
+    }
+
+  } else {
+    // shopping mode
+    const selected = state.master.filter(i => state.qty[i.id]);
+    const groups = groupByCategory(selected);
+    const doneCount = selected.filter(i => state.checked[i.id]).length;
+    const pct = selected.length ? Math.round((doneCount / selected.length) * 100) : 0;
+
+    app.innerHTML = `
+      <header>
+        <h1>In de winkel</h1>
+        <p class="subtitle">Tik een artikel af zodra het in je mandje ligt</p>
+      </header>
+      <div class="progress-wrap">
+        <div class="progress-label"><span>${doneCount} van ${selected.length}</span><span>${pct}%</span></div>
+        <div class="progress-bar"><div style="width:${pct}%"></div></div>
+      </div>
+      <main>
+        <div id="shopList">
+          ${groups.map(g => `
+            <div class="cat-group">
+              <div class="cat-header"><h2>${esc(g.category)}</h2></div>
+              <div class="list">
+                ${g.items.map(item => {
+                  const checked = !!state.checked[item.id];
+                  return `
+                  <div class="row ${checked ? 'checked' : ''}" data-id="${item.id}">
+                    <div class="shop-row" style="flex:1;padding:0;">
+                      <div class="checkbox">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
+                      </div>
+                      <div class="shop-name">${esc(item.name)}</div>
+                    </div>
+                    <div class="shop-qty">×${state.qty[item.id]}</div>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </main>
+      <footer>
+        <div class="inner">
+          <button class="secondary-link" id="pauseBtn">← Terug naar basislijst (niet klaar)</button>
+        </div>
+      </footer>
+    `;
+
+    document.getElementById("shopList").addEventListener("click", e => {
+      const row = e.target.closest(".row");
+      if(!row) return;
+      toggleChecked(row.dataset.id);
+    });
+    document.getElementById("pauseBtn").addEventListener("click", pauseShopping);
+  }
+}
+
+render();
+</script>
+</body>
+</html>

@@ -724,9 +724,15 @@ function render(celebrating){
     }
 
   } else {
-    // shopping mode
-    const selected = state.master.filter(i => state.qty[i.id]);
-    const groups = groupByCategory(selected);
+    // shopping mode: one flat list, no categories — unchecked items on top
+    // (sorted alphabetically), checked items sink to the bottom as you go.
+    const selected = [...state.master]
+      .filter(i => state.qty[i.id])
+      .sort((a,b) => {
+        const ca = !!state.checked[a.id], cb = !!state.checked[b.id];
+        if(ca !== cb) return ca ? 1 : -1;
+        return a.name.localeCompare(b.name, "nl");
+      });
     const doneCount = selected.filter(i => state.checked[i.id]).length;
     const pct = selected.length ? Math.round((doneCount / selected.length) * 100) : 0;
 
@@ -740,27 +746,20 @@ function render(celebrating){
         <div class="progress-bar"><div style="width:${pct}%"></div></div>
       </div>
       <main>
-        <div id="shopList">
-          ${groups.map(g => `
-            <div class="cat-group">
-              <div class="cat-header"><h2>${esc(g.category)}</h2></div>
-              <div class="list">
-                ${g.items.map(item => {
-                  const checked = !!state.checked[item.id];
-                  return `
-                  <div class="row ${checked ? 'checked' : ''}" data-id="${item.id}">
-                    <div class="shop-row" style="flex:1;padding:0;">
-                      <div class="checkbox">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
-                      </div>
-                      <div class="shop-name">${esc(item.name)}</div>
-                    </div>
-                    <div class="shop-qty">×${state.qty[item.id]}</div>
-                  </div>`;
-                }).join("")}
+        <div class="list" id="shopList" style="margin-top:12px;">
+          ${selected.map(item => {
+            const checked = !!state.checked[item.id];
+            return `
+            <div class="row ${checked ? 'checked' : ''}" data-id="${item.id}">
+              <div class="shop-row" style="flex:1;padding:0;">
+                <div class="checkbox">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <div class="shop-name">${esc(item.name)}</div>
               </div>
-            </div>
-          `).join("")}
+              <div class="shop-qty">×${state.qty[item.id]}</div>
+            </div>`;
+          }).join("")}
         </div>
       </main>
       <footer>
